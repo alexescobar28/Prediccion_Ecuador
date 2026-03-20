@@ -1,0 +1,45 @@
+# docker-compose.yml
+# Uso: pruebas locales ANTES de subir a Azure
+# Comando: docker compose up --build
+# La API queda disponible en http://localhost:8000
+
+version: "3.9"
+
+services:
+  api:
+    # Construye la imagen desde el Dockerfile del directorio actual
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # Nombre del contenedor (aparece en docker ps)
+    container_name: ecuador-demografica-api
+
+    # Mapeo de puertos: puerto_local:puerto_contenedor
+    # Acceder desde el navegador: http://localhost:8000
+    ports:
+      - "8000:8000"
+
+    # Variables de entorno (sobreescriben las del Dockerfile si es necesario)
+    environment:
+      - DATA_DIR=/app/data
+      - PORT=8000
+
+    # Reinicia el contenedor automáticamente si se cae
+    restart: unless-stopped
+
+    # Health check: verifica que la API responde correctamente
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    # Límites de recursos (simula el entorno Azure Container Apps básico)
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
